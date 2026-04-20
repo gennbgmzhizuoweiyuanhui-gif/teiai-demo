@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TEIAI | 提案書作成サポート</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --blue-mid: #dbeafe;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --white: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .menu-btn { background: none; border: none; cursor: pointer; padding: 4px; color: var(--gray-500); font-size: 20px; }
+  .logo { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 18px; color: var(--blue); letter-spacing: -0.5px; }
+  .logo-sep { color: var(--gray-300); margin: 0 8px; }
+  .logo-sub { font-size: 14px; font-weight: 500; color: var(--gray-700); }
+  .ai-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--gray-100); border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--gray-600);
+    font-family: 'Inter', sans-serif;
+  }
+  .ai-badge::before { content: '⚡'; font-size: 11px; }
+
+  /* Stepper */
+  .stepper {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; cursor: pointer; position: relative; padding: 0 32px;
+  }
+  .step:not(:last-child)::after {
+    content: ''; position: absolute; top: 16px; left: calc(50% + 20px);
+    width: calc(100% - 40px); height: 2px; background: var(--gray-200);
+  }
+  .step.done:not(:last-child)::after { background: var(--green); }
+  .step.active:not(:last-child)::after { background: var(--gray-200); }
+
+  .step-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: 'Inter', sans-serif;
+    position: relative; z-index: 1;
+    transition: all 0.3s;
+  }
+  .step.done .step-circle { background: var(--green); color: var(--white); }
+  .step.active .step-circle { background: var(--blue); color: var(--white); box-shadow: 0 0 0 4px var(--blue-mid); }
+  .step.inactive .step-circle { background: var(--gray-200); color: var(--gray-400); }
+  .step-label { font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .step.done .step-label { color: var(--green); }
+  .step.active .step-label { color: var(--blue); }
+  .step.inactive .step-label { color: var(--gray-400); }
+
+  /* Main */
+  .main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+  /* Pages */
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Page 1: Upload */
+  .upload-container {
+    max-width: 640px; margin: 40px auto; text-align: center;
+  }
+  .upload-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .upload-subtitle { font-size: 14px; color: var(--gray-500); margin-bottom: 32px; line-height: 1.6; }
+  .upload-zone {
+    border: 2px dashed var(--blue); border-radius: 12px;
+    background: var(--blue-light); padding: 60px 40px;
+    cursor: pointer; transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover { background: var(--blue-mid); }
+  .upload-icon { font-size: 48px; margin-bottom: 16px; }
+  .upload-text { font-size: 15px; font-weight: 500; color: var(--blue); margin-bottom: 8px; }
+  .upload-hint { font-size: 13px; color: var(--gray-500); }
+
+  .analyzing {
+    border: 2px dashed var(--gray-300); border-radius: 12px;
+    background: var(--white); padding: 60px 40px; text-align: center;
+  }
+  .spinner {
+    width: 40px; height: 40px; border: 3px solid var(--gray-200);
+    border-top-color: var(--blue); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .analyzing-text { font-size: 14px; color: var(--blue); font-weight: 500; }
+
+  /* Page 2: Skeleton */
+  .page2-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page2-title { font-size: 20px; font-weight: 700; }
+  .page2-sub { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
+  .page2-actions { display: flex; gap: 10px; align-items: center; }
+  .output-select {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--gray-200); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; background: var(--white);
+    cursor: pointer;
+  }
+  .btn-excel {
+    background: var(--green); color: var(--white);
+    border: none; border-radius: 6px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-generate {
+    background: var(--blue); color: var(--white);
+    border: none; border-radius: 6px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+  .card {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 10px; padding: 20px; cursor: pointer;
+    transition: all 0.2s; position: relative;
+  }
+  .card:hover { border-color: var(--blue); box-shadow: var(--shadow-md); }
+  .card-num { font-size: 12px; font-weight: 700; color: var(--blue); margin-bottom: 8px; font-family: 'Inter', sans-serif; }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--gray-900); }
+  .card-label {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    background: var(--gray-100); color: var(--gray-600);
+    border-radius: 4px; padding: 2px 8px; margin-bottom: 6px;
+  }
+  .card-text { font-size: 12px; color: var(--gray-500); line-height: 1.6; }
+  .card-footer {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-100);
+    display: flex; justify-content: flex-end;
+  }
+  .card-edit-btn {
+    font-size: 12px; color: var(--blue); background: none; border: none;
+    cursor: pointer; display: flex; align-items: center; gap: 4px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  /* Page 3: Proposal */
+  .page3-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+  .proposal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .proposal-title { font-size: 20px; font-weight: 700; }
+  .proposal-sub { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
+  .proposal-actions { display: flex; gap: 8px; }
+  .btn-preview {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 6px; padding: 7px 14px; font-size: 13px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-preview::before { content: '●'; color: #ef4444; font-size: 8px; }
+  .btn-edit {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 6px; padding: 7px 14px; font-size: 13px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-next {
+    background: var(--gray-900); color: var(--white);
+    border: none; border-radius: 6px; padding: 7px 14px; font-size: 13px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  .proposal-doc {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 10px; padding: 32px; max-height: 600px; overflow-y: auto;
+  }
+  .doc-section { margin-bottom: 28px; }
+  .doc-section-title {
+    font-size: 15px; font-weight: 700; color: var(--white);
+    background: var(--blue); padding: 8px 14px; border-radius: 4px;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .doc-section-title::before { content: '■'; font-size: 12px; }
+  .doc-body { font-size: 13px; color: var(--gray-700); line-height: 1.8; }
+  .doc-item { margin-bottom: 20px; }
+  .doc-item-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; background: var(--blue); color: var(--white);
+    border-radius: 50%; font-size: 12px; font-weight: 700; margin-right: 8px;
+    font-family: 'Inter', sans-serif;
+  }
+  .doc-item-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--gray-900); }
+  .doc-tag {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--gray-300); border-radius: 4px;
+    padding: 2px 8px; margin-bottom: 8px; color: var(--gray-600);
+    background: var(--gray-50);
+  }
+  .doc-tag.challenge { border-color: #fca5a5; color: #dc2626; background: #fef2f2; }
+  .doc-tag.solution { border-color: #6ee7b7; color: #059669; background: #f0fdf4; }
+
+  /* AI Assistant */
+  .ai-panel {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 10px; padding: 20px; height: fit-content;
+    position: sticky; top: 80px;
+  }
+  .ai-panel-title {
+    font-size: 14px; font-weight: 700; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ai-panel-title::before { content: '💬'; font-size: 16px; }
+  .ai-message {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 12px; font-size: 12px;
+    color: var(--gray-600); line-height: 1.6; margin-bottom: 16px;
+  }
+  .ai-input-area { display: flex; gap: 8px; align-items: flex-end; }
+  .ai-input {
+    flex: 1; border: 1px solid var(--gray-300); border-radius: 8px;
+    padding: 10px 12px; font-size: 13px; resize: none; height: 60px;
+    font-family: 'Noto Sans JP', sans-serif; color: var(--gray-700);
+  }
+  .ai-input::placeholder { color: var(--gray-400); }
+  .ai-send {
+    background: var(--blue); color: var(--white);
+    border: none; border-radius: 8px; padding: 10px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  /* Nav Buttons */
+  .nav-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--gray-200);
+  }
+  .btn-back {
+    background: var(--white); border: 1px solid var(--gray-300);
+    border-radius: 8px; padding: 10px 24px; font-size: 14px;
+    cursor: pointer; color: var(--gray-700); font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-next-main {
+    background: var(--blue); color: var(--white);
+    border: none; border-radius: 8px; padding: 10px 28px; font-size: 14px;
+    font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-next-main:hover { background: #1d4ed8; }
+  .btn-start {
+    background: var(--blue); color: var(--white);
+    border: none; border-radius: 8px; padding: 12px 32px; font-size: 15px;
+    font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif;
+    margin-top: 24px; display: inline-flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-start:hover { background: #1d4ed8; transform: translateY(-1px); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <button class="menu-btn">☰</button>
+    <span class="logo">TEIAI</span>
+    <span class="logo-sep">|</span>
+    <span class="logo-sub">提案書作成サポート</span>
+  </div>
+  <div class="ai-badge">Gemini 3.1 Flash</div>
+</header>
+
+<nav class="stepper">
+  <div class="step done" onclick="goTo(1)">
+    <div class="step-circle">✓</div>
+    <span class="step-label">書類解析</span>
+  </div>
+  <div class="step done" onclick="goTo(2)">
+    <div class="step-circle">✓</div>
+    <span class="step-label">骨子構築</span>
+  </div>
+  <div class="step active" onclick="goTo(3)">
+    <div class="step-circle">3</div>
+    <span class="step-label">提案書作成</span>
+  </div>
+  <div class="step inactive" onclick="goTo(4)">
+    <div class="step-circle">4</div>
+    <span class="step-label">出力・同期</span>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- Page 1: Upload -->
+  <div class="page" id="page1">
+    <div class="upload-container">
+      <h1 class="upload-title">関連書類のアップロード</h1>
+      <p class="upload-subtitle">入札公告、特記仕様書、図面などをドラッグ＆ドロップしてください。<br>TEIAIが自動で解析し、提案の骨子を抽出します。</p>
+      <div class="analyzing">
+        <div class="spinner"></div>
+        <p class="analyzing-text">1 個のファイルを解析中...</p>
+      </div>
+      <div class="nav-bar" style="justify-content:flex-end; border-top:none; margin-top:24px;">
+        <button class="btn-next-main" onclick="goTo(2)">次へ：骨子構築 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 2: Skeleton -->
+  <div class="page" id="page2">
+    <div class="page2-header">
+      <div>
+        <h2 class="page2-title">提案骨子の構築 ＆ 集中編集</h2>
+        <p class="page2-sub">カードを選択して、右側の広大なエディタで詳細を練り上げます。</p>
+      </div>
+      <div class="page2-actions">
+        <div class="output-select">出力項目数 ▾ <strong>3 項目</strong> ▴</div>
+        <button class="btn-excel">📊 Excel出力</button>
+        <button class="btn-generate" onclick="goTo(3)">提案書を生成 ▶</button>
+      </div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-num">項目 1</div>
+        <div class="card-title">複合地盤条件に対応した革新的基礎工法とICT連携による施工最適化</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">本工事区間は、過去の埋め立て履歴や河川の増積状況により、軟弱粘性土、砂質土、礫層が複雑に入り混じる複合地盤であり、さらに既存構造物の基礎が不均一に分布しています。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">項目 2</div>
+        <div class="card-title">交通渋滞最小化と地域住民への影響低減のための高度な交通管理戦略</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">一般国道275号および228号における工事であり、交通量の多い幹線道路での施工が想定される。工事期間中の交通規制は避けられず、交通渋滞や近隣への地域交通への影響が懸念される。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">項目 3</div>
+        <div class="card-title">工期短縮と品質確保を両立する統合的プロジェクト管理体制の構築</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">工期は契約締結の翌日から令和9年2月2日までと比較的長期間にわたり、複数工区（南・間別端橋・乙部側）に点在する工事であり、各工区間の連携と全体工程の最適化が求められる。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">項目 4</div>
+        <div class="card-title">気象・自然災害リスクへの多層的対応体制</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">北海道道内開発局管内での工事であり、冬季の積雪、凍結、低温、および夏季の高温といった厳しい気象条件が想定される。特に「凍上対応」の冬季作業体制を確立する必要がある。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">項目 5</div>
+        <div class="card-title">地盤特性を活かした安全施工と品質管理</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">寿工区において掘削工V=340m3、盛土工V=1330m3、法面工A=120m2、凍上抑制層A=250m2が計画されており、地盤の安定性確保が重要となる。切土施工においては、事前の詳細な地盤調査結果を基に。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-num">項目 6</div>
+        <div class="card-title">地域の特産品を活かした地域経済活性化への貢献</div>
+        <div class="card-label">課題</div>
+        <div class="card-text">公告資料には中頓別町の特産品に関する具体的な記述はない。しかし、地域経済への貢献は公共工事において重要である。中頓別町および周辺地域の特産品や製品・食料品として考える。</div>
+        <div class="card-footer"><button class="card-edit-btn">編集・深掘り ✏</button></div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <button class="btn-back" onclick="goTo(1)">← 戻る</button>
+      <button class="btn-next-main" onclick="goTo(3)">提案書を生成 →</button>
+    </div>
+  </div>
+
+  <!-- Page 3: Proposal -->
+  <div class="page active" id="page3">
+    <div class="proposal-header">
+      <div>
+        <h2 class="proposal-title">完成した提案書 ＆ AI修正アシスタント</h2>
+        <p class="proposal-sub">右側のチャットでAIに指示を出すか、「手動編集」モードで直接テキストを書き換えることができます。</p>
+      </div>
+      <div class="proposal-actions">
+        <button class="btn-preview">プレビュー</button>
+        <button class="btn-edit">✏ 手動編集</button>
+        <button class="btn-next">次へ（出力・保存） ■</button>
+      </div>
+    </div>
+
+    <div class="page3-layout">
+      <div>
+        <div class="proposal-doc">
+
+          <div class="doc-section">
+            <div class="doc-section-title">当該工事での留意事項等</div>
+            <div class="doc-body">
+              本工事は、都市部を流れる主要河川の堤防強化及び護岸改修を行う極めて公共性の高いインフラ整備であり、その特性上、多岐にわたる複合的なリスク要因を内包しております。特に、工事区間が住宅密集地と隣接し、かつ主要幹線道路や通学路に近接していることから、騒音・振動・粉塵といった直接的な環境負荷に加え、交通渋滞の発生、第三者災害のリスクが極めて高いと認識しております。また、河川工事特有の課題として、出水期を跨ぐ工期遅延による急激な水位変動への対応、軟弱地盤における掘削・基礎工の安定性確保、既存構造物との取り合いにおける地盤沈下や変状の抑制が切迫の課題となります。
+            </div>
+          </div>
+
+          <div class="doc-section">
+            <div class="doc-item">
+              <div class="doc-item-title"><span class="doc-item-num">1</span>複合地盤条件に対応した革新的基礎工法とICT連携による施工最適化</div>
+              <div class="doc-tag challenge">【課題】</div>
+              <div class="doc-body" style="margin-bottom:12px;">
+                本工事区間は、過去の埋め立て履歴や河川の増積状況により、軟弱粘性土、砂質土、礫層が複雑に入り混じる複合地盤であり、さらに既存構造物の基礎が不均一に分布しています。このような条件下での基礎掘削・打設は、周辺地盤の安全性確保、既存構造物への影響、地下水処理、そして品質の均一性確保において極めて高い技術的難易度を伴い、従来の画一的な工法では、沈下・変状、工期遅延、コスト増大のリスクが顕在化します。
+              </div>
+              <div class="doc-tag solution">【具体的な取組・期待する効果】</div>
+              <div class="doc-body">
+                本工事では、事前の詳細地盤調査（ボーリング調査・スウェーデン式サウンディング試験の追加実施）により地盤特性を精密に把握し、地盤条件に応じた最適工法を選定します。特にICT施工技術（電子納品対応の施工管理システム、3Dマシンコントロール）を積極的に導入し、施工精度の向上と工期短縮を図ります。
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="nav-bar">
+          <button class="btn-back" onclick="goTo(2)">← 戻る</button>
+          <button class="btn-next-main" onclick="goTo(4)">出力・同期へ →</button>
+        </div>
+      </div>
+
+      <div class="ai-panel">
+        <div class="ai-panel-title">AI修正アシスタント</div>
+        <div class="ai-message">
+          「コスト削減の記述を厚くして」「第3段落の表現を固くして」など、修正したい箇所があればどうぞ！
+        </div>
+        <div class="ai-input-area">
+          <textarea class="ai-input" placeholder="修正指示を入力... (Shift+Enterで改行)"></textarea>
+          <button class="ai-send">送信</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 4: Output -->
+  <div class="page" id="page4">
+    <div style="max-width:640px; margin:80px auto; text-align:center;">
+      <div style="font-size:52px; margin-bottom:16px;">🎉</div>
+      <h2 style="font-size:28px; font-weight:700; margin-bottom:12px;">提案書の完成</h2>
+      <p style="font-size:14px; color:var(--gray-500); margin-bottom:48px;">お疲れ様でした。作成したデータを出力するフォーマットを選択してください。</p>
+      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+        <div style="background:#2563eb; border-radius:12px; padding:28px 20px; width:180px; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 12px rgba(37,99,235,0.3);" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='translateY(0)'">
+          <div style="font-size:36px; margin-bottom:14px;">📄</div>
+          <div style="color:white; font-weight:700; font-size:14px; margin-bottom:8px; line-height:1.4;">Word形式で出力</div>
+          <div style="color:rgba(255,255,255,0.7); font-size:12px;">提案書の長文（.doc）</div>
+        </div>
+        <div style="background:#7c3aed; border-radius:12px; padding:28px 20px; width:180px; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 12px rgba(124,58,237,0.3);" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='translateY(0)'">
+          <div style="font-size:36px; margin-bottom:14px;">📊</div>
+          <div style="color:white; font-weight:700; font-size:14px; margin-bottom:8px; line-height:1.4;">骨子をExcelで出力</div>
+          <div style="color:rgba(255,255,255,0.7); font-size:12px;">Step2のカードデータ（.xlsx）</div>
+        </div>
+        <div style="background:#16a34a; border-radius:12px; padding:28px 20px; width:180px; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 12px rgba(22,163,74,0.3);" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='translateY(0)'">
+          <div style="font-size:36px; margin-bottom:14px;">📈</div>
+          <div style="color:white; font-weight:700; font-size:14px; margin-bottom:8px; line-height:1.4;">提案書をExcelで出力</div>
+          <div style="color:rgba(255,255,255,0.7); font-size:12px;">提案書の長文（.xlsx）</div>
+        </div>
+      </div>
+      <div style="margin-top:48px;">
+        <button class="btn-back" onclick="goTo(3)">← 戻る</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const steps = document.querySelectorAll('.step');
+
+  function goTo(n) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page' + n).classList.add('active');
+
+    steps.forEach((s, i) => {
+      s.className = 'step';
+      if (i + 1 < n) s.classList.add('done');
+      else if (i + 1 === n) s.classList.add('active');
+      else s.classList.add('inactive');
+
+      const circle = s.querySelector('.step-circle');
+      if (i + 1 < n) circle.textContent = '✓';
+      else circle.textContent = i + 1;
+    });
+  }
+
+  goTo(1);
+</script>
+</body>
+</html>
